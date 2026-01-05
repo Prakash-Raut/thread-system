@@ -1,10 +1,18 @@
 import { env } from "@thread-system/env/server";
 import mongoose from "mongoose";
 
-await mongoose.connect(env.DATABASE_URL).catch((error) => {
-  console.log("Error connecting to database:", error);
-});
+const DB_NAME = "thread-system";
 
-const client = mongoose.connection.getClient().db("myDB");
+export const dbConnect = async () => {
+	try {
+		await mongoose.connect(`${env.DATABASE_URL}/${DB_NAME}`);
+		console.log("Connected to database");
+	} catch (error) {
+		console.log("Error connecting to database:", error);
+		process.exit(1);
+	}
+};
 
-export { client };
+export { Comment, type IComment, type ICommentTree } from "./models/comment";
+export { Post, type IPost } from "./models/post";
+export { mongoose };
