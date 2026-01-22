@@ -1,13 +1,14 @@
 "use client";
 
-import { useCreatePost, usePosts } from "@/hooks/usePosts";
-import Link from "next/link";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { flattenPosts, useCreatePost, usePosts } from "@/hooks/usePosts";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useInView } from "react-intersection-observer";
 
 export default function Home() {
 	const [title, setTitle] = useState("");
@@ -15,8 +16,29 @@ export default function Home() {
 	const [error, setError] = useState("");
 	const [showForm, setShowForm] = useState(false);
 
-	const { data: posts, isLoading, error: postsError } = usePosts();
+	const {
+		data,
+		isLoading,
+		error: postsError,
+		fetchNextPage,
+		hasNextPage,
+		isFetchingNextPage,
+	} = usePosts();
 	const createPost = useCreatePost();
+	const posts = flattenPosts(data);
+
+	// Intersection observer for infinite scroll
+	const { ref: loadMoreRef, inView } = useInView({
+		threshold: 0,
+		rootMargin: "200px",
+	});
+
+	// Fetch next page when the load more element comes into view
+	useEffect(() => {
+		if (inView && hasNextPage && !isFetchingNextPage) {
+			fetchNextPage();
+		}
+	}, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -71,7 +93,6 @@ export default function Home() {
 					Share your thoughts and engage in discussions
 				</p>
 			</div>
-
 			<div className="mb-8">
 				{!showForm ? (
 					<Button onClick={() => setShowForm(true)}>Create New Post</Button>
@@ -167,12 +188,15 @@ export default function Home() {
 							<p className="text-destructive">Failed to load posts</p>
 						</CardContent>
 					</Card>
-				) : posts && posts.length > 0 ? (
+				) : posts.length > 0 ? (
 					<div className="space-y-4">
 						{posts.map((post) => (
 							<Link key={post._id} href={`/posts/${post._id}`}>
 								<Card className="hover:shadow-md transition-shadow cursor-pointer">
 									<CardHeader>
+										<p className="text-xs text-muted-foreground mb-3">
+											Posted by {post.owner?.name ?? "Unknown"}
+										</p>
 										<CardTitle>{post.title}</CardTitle>
 									</CardHeader>
 									<CardContent>
@@ -186,6 +210,24 @@ export default function Home() {
 								</Card>
 							</Link>
 						))}
+
+						{/* Infinite scroll trigger */}
+						<div ref={loadMoreRef} className="py-4 flex justify-center">
+							{isFetchingNextPage ? (
+								<div className="flex items-center gap-2 text-muted-foreground">
+									<div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+									<span>Loading more posts...</span>
+								</div>
+							) : hasNextPage ? (
+								<span className="text-muted-foreground text-sm">
+									Scroll for more
+								</span>
+							) : (
+								<span className="text-muted-foreground text-sm">
+									No more posts
+								</span>
+							)}
+						</div>
 					</div>
 				) : (
 					<Card>

@@ -1,4 +1,4 @@
-import type { Comment, IComment, ICommentTree } from "@thread-system/db";
+import type { Comment, IComment, ICommentTree } from "./comment-model";
 
 interface CreateCommentInput {
 	postId: string;
@@ -9,13 +9,15 @@ interface CreateCommentInput {
 export class CommentService {
 	constructor(private readonly commentModel: typeof Comment) {}
 
-	async create(data: CreateCommentInput): Promise<IComment> {
-		const comment = await this.commentModel.create({
+	async create(data: CreateCommentInput, userId: string): Promise<IComment> {
+		return await this.commentModel.create({
 			postId: data.postId,
 			text: data.text,
 			parentCommentId: data.parentCommentId || null,
+			owner: {
+				_id: userId,
+			},
 		});
-		return comment.save();
 	}
 
 	async findByPostId(postId: string): Promise<IComment[]> {
@@ -26,6 +28,7 @@ export class CommentService {
 		const comments = await this.commentModel
 			.find({ postId })
 			.sort({ createdAt: 1 })
+			.populate("owner", "name email")
 			.exec();
 
 		// Build a map of comment ID to comment with children array
@@ -35,6 +38,7 @@ export class CommentService {
 		// First pass: create all comment nodes with empty children arrays
 		for (const comment of comments) {
 			const id = comment._id.toString();
+
 			commentMap.set(id, {
 				_id: id,
 				postId: comment.postId.toString(),
@@ -42,6 +46,7 @@ export class CommentService {
 				parentCommentId: comment.parentCommentId?.toString() || null,
 				createdAt: comment.createdAt,
 				children: [],
+				owner: comment.owner,
 			});
 		}
 

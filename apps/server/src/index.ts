@@ -1,30 +1,37 @@
-import cors from "cors";
-import express from "express";
+import mongoose from "mongoose";
 
-import { dbConnect } from "@thread-system/db";
+import { createApp } from "@/app";
+import { dbConnect } from "@/db";
+import { logger } from "@/lib/logger";
 import { env } from "@thread-system/env/server";
-import { commentRouter } from "./modules/comment/comment.routes";
-import { postRouter } from "./modules/post/post-routes";
 
-const app = express();
+const app = createApp({ corsOrigin: env.CORS_ORIGIN });
 
-app.use(
-	cors({
-		origin: env.CORS_ORIGIN,
-		methods: ["GET", "POST", "OPTIONS"],
-	}),
-);
-
-app.use(express.json());
-
-app.get("/", (_req, res) => {
-	res.status(200).send("OK");
-});
-
-app.use("/posts", postRouter);
-app.use("/comments", commentRouter);
-
-app.listen(3000, async () => {
-	console.log("Server is running on http://localhost:3000");
+const server = app.listen(3000, async () => {
+	logger.info("Server is running on http://localhost:3000");
 	await dbConnect();
 });
+
+// graceful shutdown
+const gracefulShutdown = async () => {
+	logger.info("Graceful shutdown...");
+
+	server.close(async () => {
+		logger.info("Http server closed");
+
+		if (mongoose.connection.readyState === 1) {
+			logger.info("Closing MongoDB connection...");
+			await mongoose.connection.close();
+		}
+
+		process.exit(0);
+	});
+
+	setTimeout(() => {
+		logger.error("Could not shutdown gracefully. Forcing exit...");
+		process.exit(1);
+	}, 10000);
+};
+
+process.on("SIGTERM", gracefulShutdown);
+process.on("SIGINT", gracefulShutdown);

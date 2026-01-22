@@ -1,13 +1,6 @@
-import { commentApi } from "@/lib/api";
+import { createComment, getCommentsByPostId } from "@/lib/api";
 import type { CommentTree } from "@/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-// Query keys
-export const commentKeys = {
-	all: ["comments"] as const,
-	lists: () => [...commentKeys.all, "list"] as const,
-	list: (postId: string) => [...commentKeys.lists(), postId] as const,
-};
 
 // Helper function to add comment to tree optimistically
 function addCommentToTree(
@@ -42,8 +35,8 @@ function addCommentToTree(
 // Hook to fetch comments for a post
 export function usePostComments(postId: string) {
 	return useQuery({
-		queryKey: commentKeys.list(postId),
-		queryFn: () => commentApi.getByPostId(postId),
+		queryKey: ["comments", postId],
+		queryFn: () => getCommentsByPostId(postId),
 		enabled: !!postId,
 	});
 }
@@ -57,17 +50,18 @@ export function useCreateComment() {
 			postId: string;
 			text: string;
 			parentCommentId?: string | null;
-		}) => commentApi.create(data),
+		}) => createComment(data),
 		onMutate: async (newComment) => {
 			// Cancel outgoing refetches
 			await queryClient.cancelQueries({
-				queryKey: commentKeys.list(newComment.postId),
+				queryKey: ["comments", newComment.postId],
 			});
 
 			// Snapshot previous value
-			const previousComments = queryClient.getQueryData<CommentTree[]>(
-				commentKeys.list(newComment.postId),
-			);
+			const previousComments = queryClient.getQueryData<CommentTree[]>([
+				"comments",
+				newComment.postId,
+			]);
 
 			// Optimistically update
 			const optimisticComment: CommentTree = {
@@ -80,7 +74,7 @@ export function useCreateComment() {
 			};
 
 			queryClient.setQueryData<CommentTree[]>(
-				commentKeys.list(newComment.postId),
+				["comments", newComment.postId],
 				(old = []) =>
 					addCommentToTree(
 						old,
@@ -95,7 +89,7 @@ export function useCreateComment() {
 			// Rollback on error
 			if (context?.previousComments) {
 				queryClient.setQueryData(
-					commentKeys.list(_newComment.postId),
+					["comments", _newComment.postId],
 					context.previousComments,
 				);
 			}
@@ -103,7 +97,7 @@ export function useCreateComment() {
 		onSuccess: (_data, variables) => {
 			// Invalidate to refetch with real data
 			queryClient.invalidateQueries({
-				queryKey: commentKeys.list(variables.postId),
+				queryKey: ["comments", variables.postId],
 			});
 		},
 	});

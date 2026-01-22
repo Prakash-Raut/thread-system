@@ -1,10 +1,13 @@
 import mongoose from "mongoose";
 
+import type { IUser } from "@/modules/user/user-model";
+
 export interface IComment extends mongoose.Document {
 	_id: mongoose.Types.ObjectId;
 	postId: mongoose.Types.ObjectId;
 	text: string;
 	parentCommentId: mongoose.Types.ObjectId | null;
+	owner: IUser;
 	createdAt: Date;
 }
 
@@ -15,6 +18,7 @@ export interface ICommentTree {
 	parentCommentId: string | null;
 	createdAt: Date;
 	children: ICommentTree[];
+	owner: IUser;
 }
 
 const commentSchema = new mongoose.Schema<IComment>(
@@ -35,6 +39,10 @@ const commentSchema = new mongoose.Schema<IComment>(
 			type: mongoose.Schema.Types.ObjectId,
 			ref: "Comment",
 			default: null,
+		},
+		owner: {
+			type: mongoose.Schema.Types.ObjectId,
+			ref: "User",
 		},
 	},
 	{

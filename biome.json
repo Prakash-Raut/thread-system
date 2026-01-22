@@ -44,7 +44,11 @@
 		"rules": {
 			"recommended": true,
 			"correctness": {
-				"useExhaustiveDependencies": "info"
+				"useExhaustiveDependencies": "info",
+				"noChildrenProp": "off"
+			},
+			"a11y": {
+				"useSemanticElements": "warn"
 			},
 			"nursery": {
 				"useSortedClasses": {

@@ -1,11 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { useCreateComment } from "@/hooks/useComments";
 import type { CommentTree as CommentTreeType } from "@/types";
 import { useState } from "react";
 import { CommentForm } from "./CommentForm";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 
 interface CommentTreeProps {
 	comments: CommentTreeType[];
@@ -55,6 +55,9 @@ function CommentItem({
 		>
 			<Card>
 				<CardContent className="p-3">
+					<p className="text-xs text-muted-foreground mb-3">
+						Posted by {comment?.owner?.name}
+					</p>
 					<p className="text-sm whitespace-pre-wrap mb-2">{comment.text}</p>
 					<div className="flex items-center gap-4 text-xs text-muted-foreground">
 						<span>{formatDate(comment.createdAt)}</span>

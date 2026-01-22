@@ -1,28 +1,41 @@
-import { postApi } from "@/lib/api";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { PaginatedPosts, Post } from "@/types";
+import { createPost, getAllPosts, getPostById } from "@/lib/api";
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 
-// Query keys
-export const postKeys = {
-	all: ["posts"] as const,
-	lists: () => [...postKeys.all, "list"] as const,
-	list: (filters: string) => [...postKeys.lists(), { filters }] as const,
-	details: () => [...postKeys.all, "detail"] as const,
-	detail: (id: string) => [...postKeys.details(), id] as const,
-};
-
-// Hook to fetch all posts
-export function usePosts() {
-	return useQuery({
-		queryKey: postKeys.lists(),
-		queryFn: () => postApi.getAll(),
+// Hook to fetch all posts with infinite scroll
+export function usePosts(limit = 10) {
+	return useInfiniteQuery<
+		PaginatedPosts,
+		Error,
+		{ pages: PaginatedPosts[]; pageParams: (string | undefined)[] },
+		string[],
+		string | undefined
+	>({
+		queryKey: ["posts"],
+		queryFn: ({ pageParam }) => getAllPosts({ cursor: pageParam, limit }),
+		initialPageParam: undefined,
+		getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
 	});
+}
+
+// Helper to flatten posts from all pages
+export function flattenPosts(
+	data: { pages: PaginatedPosts[] } | undefined,
+): Post[] {
+	if (!data) return [];
+	return data.pages.flatMap((page) => page.posts);
 }
 
 // Hook to fetch a single post
 export function usePost(id: string) {
 	return useQuery({
-		queryKey: postKeys.detail(id),
-		queryFn: () => postApi.getById(id),
+		queryKey: ["post", id],
+		queryFn: () => getPostById(id),
 		enabled: !!id,
 	});
 }
@@ -32,11 +45,10 @@ export function useCreatePost() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (data: { title: string; content: string }) =>
-			postApi.create(data),
+		mutationFn: (data: { title: string; content: string }) => createPost(data),
 		onSuccess: (newPost) => {
-			queryClient.invalidateQueries({ queryKey: postKeys.lists() });
-			queryClient.setQueryData(postKeys.detail(newPost._id), newPost);
+			queryClient.invalidateQueries({ queryKey: ["posts"] });
+			queryClient.setQueryData(["post", newPost._id], newPost);
 		},
 	});
 }

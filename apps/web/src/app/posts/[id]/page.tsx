@@ -13,7 +13,6 @@ export default function PostDetailPage() {
 	const router = useRouter();
 	const params = useParams();
 	const postId = params.id as string;
-
 	const {
 		data: post,
 		isLoading: postLoading,
