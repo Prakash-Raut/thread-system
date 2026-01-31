@@ -2,11 +2,13 @@ import { Router } from "express";
 
 import { logger } from "@/lib/logger";
 import { requireAuth } from "@/middleware/auth";
+import validate from "express-zod-safe";
 import { CommentController } from "../comment/comment-controller";
 import { Comment } from "../comment/comment-model";
 import { CommentService } from "../comment/comment-service";
 import { PostController } from "./post-controller";
 import { Post } from "./post-model";
+import { createPostSchema, getPostSchema } from "./post-schema";
 import { PostService } from "./post-service";
 
 const commentService = new CommentService(Comment);
@@ -19,10 +21,20 @@ const commentController = new CommentController(
 );
 const postRouter: Router = Router();
 
-postRouter.post("/", requireAuth, postController.create);
-postRouter.get("/", requireAuth, postController.get);
-postRouter.get("/:id", requireAuth, postController.getOne);
+postRouter.use(requireAuth);
 
-postRouter.get("/:id/comments", requireAuth, commentController.get);
+postRouter.post(
+	"/",
+	validate({ body: createPostSchema }),
+	postController.create,
+);
+postRouter.get("/", (req, res, next) => postController.get(req, res, next));
+postRouter.get(
+	"/:id",
+	validate({ params: getPostSchema }),
+	postController.getOne,
+);
+
+postRouter.get("/:id/comments", commentController.get);
 
 export { postRouter };

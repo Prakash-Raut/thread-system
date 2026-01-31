@@ -81,7 +81,8 @@ describe("POST /posts", () => {
 			});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.body).toBeInstanceOf(Array);
+		expect(res.body[0].errors).toBeDefined();
 	});
 
 	test("returns 400 for missing content", async () => {
@@ -95,7 +96,8 @@ describe("POST /posts", () => {
 			});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.body).toBeInstanceOf(Array);
+		expect(res.body[0].errors).toBeDefined();
 	});
 
 	test("returns 400 for empty title", async () => {
@@ -110,7 +112,8 @@ describe("POST /posts", () => {
 			});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.body).toBeInstanceOf(Array);
+		expect(res.body[0].errors).toBeDefined();
 	});
 
 	test("returns 400 for title too long", async () => {
@@ -125,7 +128,8 @@ describe("POST /posts", () => {
 			});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.body).toBeInstanceOf(Array);
+		expect(res.body[0].errors).toBeDefined();
 	});
 });
 
@@ -363,7 +367,7 @@ describe("GET /posts/:id", () => {
 			.set("Authorization", `Bearer ${user.token}`);
 
 		expect(res.status).toBe(404);
-		expect(res.body.error).toBe("Post not found");
+		expect(res.body.errors[0].msg).toBe("Post not found");
 	});
 
 	test("returns 500 for invalid post id format", async () => {

@@ -1,3 +1,4 @@
+import { AppError } from "@/utils/AppError";
 import type { Comment, IComment, ICommentTree } from "./comment-model";
 
 interface CreateCommentInput {
@@ -10,7 +11,7 @@ export class CommentService {
 	constructor(private readonly commentModel: typeof Comment) {}
 
 	async create(data: CreateCommentInput, userId: string): Promise<IComment> {
-		return await this.commentModel.create({
+		const comment = await this.commentModel.create({
 			postId: data.postId,
 			text: data.text,
 			parentCommentId: data.parentCommentId || null,
@@ -18,10 +19,21 @@ export class CommentService {
 				_id: userId,
 			},
 		});
+		if (!comment) {
+			throw new AppError("Failed to create comment", 500);
+		}
+		return comment;
 	}
 
 	async findByPostId(postId: string): Promise<IComment[]> {
-		return this.commentModel.find({ postId }).sort({ createdAt: 1 }).exec();
+		const comments = await this.commentModel
+			.find({ postId })
+			.sort({ createdAt: 1 })
+			.exec();
+		if (!comments) {
+			throw new AppError("Failed to fetch comments", 500);
+		}
+		return comments;
 	}
 
 	async getCommentTree(postId: string): Promise<ICommentTree[]> {
@@ -30,6 +42,10 @@ export class CommentService {
 			.sort({ createdAt: 1 })
 			.populate("owner", "name email")
 			.exec();
+
+		if (!comments) {
+			throw new AppError("Failed to fetch comments", 500);
+		}
 
 		// Build a map of comment ID to comment with children array
 		const commentMap = new Map<string, ICommentTree>();

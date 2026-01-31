@@ -7,9 +7,10 @@ import { env } from "@thread-system/env/server";
 
 const app = createApp({ corsOrigin: env.CORS_ORIGIN });
 
+await dbConnect();
+
 const server = app.listen(3000, async () => {
 	logger.info("Server is running on http://localhost:3000");
-	await dbConnect();
 });
 
 // graceful shutdown
@@ -35,3 +36,14 @@ const gracefulShutdown = async () => {
 
 process.on("SIGTERM", gracefulShutdown);
 process.on("SIGINT", gracefulShutdown);
+
+process.on("uncaughtException", (err) => {
+	console.error("Uncaught Exception:", err.message);
+	process.exit(1); // Exit to prevent an unstable state
+});
+
+// Handle unhandled promise rejections (async errors outside Express)
+process.on("unhandledRejection", (err) => {
+	console.error("Unhandled Promise Rejection:", (err as Error).message);
+	process.exit(1);
+});

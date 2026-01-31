@@ -1,7 +1,8 @@
-import { asyncHandler } from "@/utils";
+import { asyncHandler } from "@/utils/asyncHandler";
+
 import type { Request, RequestHandler, Response } from "express";
 import type { Logger } from "winston";
-import { createUserSchema, loginUserSchema } from "./user-schema";
+import type { CreateUserRequest, LoginUserRequest } from "./user-schema";
 import type { UserService } from "./user-service";
 
 export class UserController {
@@ -11,35 +12,16 @@ export class UserController {
 	) {}
 
 	register: RequestHandler = asyncHandler(
-		async (req: Request, res: Response): Promise<void> => {
-			const { success, data, error } = createUserSchema.safeParse(req.body);
-			if (!success) {
-				res.status(400).json({ error: error.flatten().fieldErrors });
-				return;
-			}
-
-			const userId = await this.userService.register(data);
-			if (!userId) {
-				res
-					.status(500)
-					.json({ error: "Something went wrong while registering user" });
-				return;
-			}
-
+		async (req: CreateUserRequest, res: Response): Promise<void> => {
+			const userId = await this.userService.register(req.body);
 			this.logger.info(`User registered successfully: ${userId}`);
 			res.status(201).json({ userId });
 		},
 	);
 
 	login: RequestHandler = asyncHandler(
-		async (req: Request, res: Response): Promise<void> => {
-			const { success, data, error } = loginUserSchema.safeParse(req.body);
-			if (!success) {
-				res.status(400).json({ error: error.flatten().fieldErrors });
-				return;
-			}
-
-			const { user, accessToken } = await this.userService.login(data);
+		async (req: LoginUserRequest, res: Response): Promise<void> => {
+			const { user, accessToken } = await this.userService.login(req.body);
 
 			const cookieOptions = {
 				httpOnly: true,

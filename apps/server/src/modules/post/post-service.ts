@@ -1,3 +1,4 @@
+import { AppError } from "@/utils/AppError";
 import type { IPost, Post } from "./post-model";
 
 interface CreatePostInput {
@@ -43,13 +44,17 @@ export class PostService {
 	constructor(private readonly postModel: typeof Post) {}
 
 	async createPost(data: CreatePostInput, userId: string): Promise<IPost> {
-		return await this.postModel.create({
+		const post = await this.postModel.create({
 			title: data.title,
 			content: data.content,
 			owner: {
 				_id: userId,
 			},
 		});
+		if (!post) {
+			throw new AppError("Failed to create post", 500);
+		}
+		return post;
 	}
 
 	async getAllPosts(
@@ -110,6 +115,10 @@ export class PostService {
 			},
 		]);
 
+		if (!posts) {
+			throw new AppError("Failed to fetch posts", 500);
+		}
+
 		// Determine if there are more pages
 		const hasNextPage = posts.length > limit;
 
@@ -133,17 +142,25 @@ export class PostService {
 	}
 
 	async getMyPosts(userId: string): Promise<IPost[]> {
-		return this.postModel
+		const posts = await this.postModel
 			.find({ user: { _id: userId } })
 			.sort({ createdAt: -1 })
 			.populate("owner", "name")
 			.exec();
+		if (!posts) {
+			throw new AppError("Failed to fetch posts", 500);
+		}
+		return posts;
 	}
 
-	async getPostById(postId: string): Promise<IPost | null> {
-		return this.postModel
+	async getPostById(postId: string): Promise<IPost> {
+		const post = await this.postModel
 			.findOne({ _id: postId })
 			.populate("owner", "name")
 			.exec();
+		if (!post) {
+			throw new AppError("Post not found", 404);
+		}
+		return post;
 	}
 }

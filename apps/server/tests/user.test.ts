@@ -56,7 +56,7 @@ describe("POST /auth/register", () => {
 			password: "password456",
 		});
 
-		expect(res.status).toBe(500);
+		expect(res.status).toBe(400);
 	});
 
 	test("returns 400 for missing name", async () => {
@@ -66,7 +66,7 @@ describe("POST /auth/register", () => {
 		});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.error.text).toBeDefined();
 	});
 
 	test("returns 400 for invalid email", async () => {
@@ -77,7 +77,7 @@ describe("POST /auth/register", () => {
 		});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.error.text).toBeDefined();
 	});
 
 	test("returns 400 for password too short", async () => {
@@ -88,7 +88,7 @@ describe("POST /auth/register", () => {
 		});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.error.text).toBeDefined();
 	});
 
 	test("returns 400 for password too long", async () => {
@@ -101,7 +101,7 @@ describe("POST /auth/register", () => {
 			});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.error.text).toBeDefined();
 	});
 });
 
@@ -145,16 +145,16 @@ describe("POST /auth/login", () => {
 		expect(cookies.some((c: string) => c.includes("accessToken"))).toBe(true);
 	});
 
-	test("returns 500 for non-existent user", async () => {
+	test("returns 404 for non-existent user", async () => {
 		const res = await request(app).post("/auth/login").send({
 			email: "nonexistent@example.com",
 			password: "password123",
 		});
 
-		expect(res.status).toBe(500);
+		expect(res.status).toBe(404);
 	});
 
-	test("returns 500 for wrong password", async () => {
+	test("returns 401 for wrong password", async () => {
 		// Register user first
 		await request(app).post("/auth/register").send(testUser);
 
@@ -164,7 +164,7 @@ describe("POST /auth/login", () => {
 			password: "wrongpassword",
 		});
 
-		expect(res.status).toBe(500);
+		expect(res.status).toBe(401);
 	});
 
 	test("returns 400 for invalid email format", async () => {
@@ -174,7 +174,7 @@ describe("POST /auth/login", () => {
 		});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.error?.text).toBeDefined();
 	});
 
 	test("returns 400 for missing password", async () => {
@@ -183,6 +183,6 @@ describe("POST /auth/login", () => {
 		});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.error?.text).toBeDefined();
 	});
 });

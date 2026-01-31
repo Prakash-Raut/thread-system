@@ -106,7 +106,7 @@ describe("POST /comments", () => {
 			});
 
 		expect(res.status).toBe(404);
-		expect(res.body.error).toBe("Post not found");
+		expect(res.body.errors[0].msg).toBe("Post not found");
 	});
 
 	test("returns 400 for missing postId", async () => {
@@ -120,7 +120,8 @@ describe("POST /comments", () => {
 			});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.body).toBeInstanceOf(Array);
+		expect(res.body[0].errors).toBeDefined();
 	});
 
 	test("returns 400 for missing text", async () => {
@@ -135,7 +136,8 @@ describe("POST /comments", () => {
 			});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.body).toBeInstanceOf(Array);
+		expect(res.body[0].errors).toBeDefined();
 	});
 
 	test("returns 400 for empty text", async () => {
@@ -151,7 +153,8 @@ describe("POST /comments", () => {
 			});
 
 		expect(res.status).toBe(400);
-		expect(res.body.error).toBeDefined();
+		expect(res.body).toBeInstanceOf(Array);
+		expect(res.body[0].errors).toBeDefined();
 	});
 });
 
@@ -355,7 +358,7 @@ describe("GET /posts/:id/comments", () => {
 			.set("Authorization", `Bearer ${user.token}`);
 
 		expect(res.status).toBe(404);
-		expect(res.body.error).toBe("Post not found");
+		expect(res.body.errors[0].msg).toBe("Post not found");
 	});
 
 	test("returns 401 when not authenticated", async () => {

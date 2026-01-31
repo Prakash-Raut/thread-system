@@ -1,8 +1,9 @@
-import { asyncHandler } from "@/utils";
-import type { Request, RequestHandler, Response } from "express";
+import { asyncHandler } from "@/utils/asyncHandler";
+import type { NextFunction, Request, RequestHandler, Response } from "express";
+import createHttpError from "http-errors";
 import type { Logger } from "winston";
 import type { PostService } from "../post/post-service";
-import { createCommentSchema, getCommentsSchema } from "./comment-schema";
+import { getCommentsSchema, type CreateCommentRequest } from "./comment-schema";
 import type { CommentService } from "./comment-service";
 
 export class CommentController {
@@ -13,38 +14,25 @@ export class CommentController {
 	) {}
 
 	create: RequestHandler = asyncHandler(
-		async (req: Request, res: Response): Promise<void> => {
+		async (
+			req: CreateCommentRequest,
+			res: Response,
+			next: NextFunction,
+		): Promise<void> => {
 			if (!req.user) {
-				res.status(401).json({ error: "Unauthorized" });
-				return;
+				return next(createHttpError(401, "Unauthorized"));
 			}
 
-			const { success, data, error } = createCommentSchema.safeParse(req.body);
-			if (!success) {
-				res.status(400).json({ error: error.flatten().fieldErrors });
-				return;
-			}
-
-			const post = await this.postService.getPostById(data.postId);
-			if (!post) {
-				res.status(404).json({ error: "Post not found" });
-				return;
-			}
+			const post = await this.postService.getPostById(req.body.postId);
 
 			const comment = await this.commentService.create(
 				{
-					postId: data.postId,
-					text: data.text,
-					parentCommentId: data.parentCommentId || null,
+					postId: post._id.toString(),
+					text: req.body.text,
+					parentCommentId: req.body.parentCommentId || null,
 				},
 				req.user._id,
 			);
-			if (!comment) {
-				res
-					.status(500)
-					.json({ error: "Something went wrong while creating comment" });
-				return;
-			}
 
 			this.logger.info(`Comment created successfully: ${comment._id}`);
 			res.status(201).json(comment);
@@ -52,20 +40,16 @@ export class CommentController {
 	);
 
 	get: RequestHandler = asyncHandler(
-		async (req: Request, res: Response): Promise<void> => {
+		async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 			const { success, data, error } = getCommentsSchema.safeParse(req.params);
 			if (!success) {
-				res.status(400).json({ error: error.flatten().fieldErrors });
-				return;
+				return next(createHttpError(400, error.flatten().fieldErrors));
 			}
 
-			const post = await this.postService.getPostById(data.id);
-			if (!post) {
-				res.status(404).json({ error: "Post not found" });
-				return;
-			}
+			await this.postService.getPostById(data.id);
 
 			const comments = await this.commentService.getCommentTree(data.id);
+
 			this.logger.info("Comments fetched successfully");
 			res.json(comments);
 		},
